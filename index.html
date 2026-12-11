@@ -100,7 +100,7 @@ footer{margin-top:26px;font-size:12px;color:#64748b;text-align:center}
   <div class="note" id="footnote"></div>
 
   <footer>
-    <div>梅窩出行｜巴士時間表抄自 NLB 官方；渡輪時間表抄自新渡輪（經 nextferry 核對）｜巴士實時數據：data.gov.hk（每 30 秒更新）<span id="upd"></span></div>
+    <div>梅窩出行｜巴士時間表抄自 NLB 官網；渡輪時間表抄自新渡輪官方班次表｜巴士實時數據：data.gov.hk（每 30 秒更新）<span id="upd"></span></div>
     <div id="dataMeta"></div>
   </footer>
 </div>
@@ -126,7 +126,7 @@ const FERRY = {
        legend: ["全部航班為高速船（航程約 35–40 分鐘）", "尾班船 <b>23:30</b>"] },
   b: { label: "中環 → 梅窩", title: "中環 → 梅窩碼頭", sub: "新渡輪 Sun Ferry",
        timesTitle: "完整船期",
-       legend: ["06:10 由中環 <b>5 號碼頭</b>開出", "尾班船 <b>00:30</b>（翌日）"] }
+       legend: ["03:00 及 06:10 由中環 <b>5 號碼頭</b>開出", "尾班船 <b>00:30</b>（翌日）"] }
 };
 
 const BUS_MARK_LEGEND = {
@@ -167,7 +167,9 @@ function dayType(now = new Date()) {
 function getDayEntries(m, dKey, dt) {
   if (m === "bus") {
     const src = DATA.bus[dKey];
-    return dt === "sun" ? src.sun : src.monSat;
+    const list = dt === "sun" ? src.sun : src.monSat;
+    // S 班次只限星期一至五（學校假期除外）→ 星期六唔可以有
+    return dt === "sat" ? list.filter(([, mark]) => mark !== "S") : list;
   }
   const src = DATA.ferry[dKey];
   return (src[dt] || src.weekday).map(hm => [hm, ""]);
