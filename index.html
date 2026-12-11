@@ -68,7 +68,9 @@ footer{margin-top:26px;font-size:12px;color:#64748b;text-align:center}
 
   <div class="tip">提示：撳瀏覽器「分享」或「選單」→「加至主畫面」，即可好似 App 咁一撳即開。</div>
 
+  <div id="holWarn" class="hidden" style="font-size:12px;color:var(--amber);margin:0 0 10px"></div>
   <div id="next" class="next"></div>
+  <div id="liveStatus" class="hidden" style="font-size:12px;color:var(--mut);margin:-6px 0 14px"></div>
   <div id="hop" class="hop hidden"></div>
 
   <section id="section-times">
@@ -97,104 +99,126 @@ footer{margin-top:26px;font-size:12px;color:#64748b;text-align:center}
 
   <div class="note" id="footnote"></div>
 
-  <footer>梅窩出行｜巴士時間表抄自 NLB 官方；渡輪時間表抄自新渡輪（經 nextferry 核對）｜巴士實時數據：data.gov.hk（每 30 秒更新）<span id="upd"></span></footer>
+  <footer>
+    <div>梅窩出行｜巴士時間表抄自 NLB 官方；渡輪時間表抄自新渡輪（經 nextferry 核對）｜巴士實時數據：data.gov.hk（每 30 秒更新）<span id="upd"></span></div>
+    <div id="dataMeta"></div>
+  </footer>
 </div>
 
+<script src="data.js"></script>
 <script>
 /* ───────── 資料 ───────── */
+const DATA = window.BUS3M;
 const BUS = {
   a: { label: "梅窩 → 東涌", title: "梅窩碼頭 → 東涌站巴士總站", sub: "大嶼山巴士 3M",
-       routeId: 7, stopId: 1, hasTimetable: true,
-       monSat: [["06:00"],["06:20","#"],["06:40"],["06:55"],["07:05","S"],["07:10"],["07:15","S"],["07:20","#"],
-                ["07:40"],["07:55"],["08:15"],["08:35"],["08:55"],["09:20"],["09:45","#"],["10:10"],["10:35"],
-                ["10:55"],["11:20"],["11:45"],["12:05","#"],["12:25"],["12:50"],["13:10"],["13:35"],["14:00"],
-                ["14:20","#"],["14:45"],["15:05"],["15:25"],["15:50"],["16:10"],["16:25"],["16:45"],["17:00","#"],
-                ["17:15"],["17:30"],["17:45"],["18:00"],["18:15"],["18:35"],["19:00"],["19:30"],["20:00","#"],
-                ["20:30"],["21:00"],["21:30"],["22:25"],["23:05"],["23:45"]],
-       sun: [["06:20"],["06:40"],["07:00"],["07:20","#"],["07:40"],["08:00"],["08:20"],["08:40"],["09:00"],
-             ["09:20"],["09:40"],["10:00"],["10:20","#"],["10:40"],["11:00"],["11:20"],["11:40"],["12:00","#"],
-             ["12:15"],["12:30"],["12:45"],["13:00"],["13:15"],["13:30"],["13:45"],["14:00"],["14:15","#"],
-             ["14:30"],["14:45"],["15:00"],["15:15"],["15:30"],["15:45"],["16:00"],["16:15"],["16:30"],
-             ["16:45"],["17:00","#"],["17:15"],["17:30"],["17:45"],["18:00"],["18:15"],["18:30"],["18:45"],
-             ["19:00"],["19:15"],["19:30"],["19:50","#"],["20:10"],["20:35"],["21:00"],["21:30"],["22:25"],
-             ["23:05"],["23:45"]],
-       legend: ["<b>S</b>　只限星期一至五（學校假期除外），不經梅窩舊墟", "<b>#</b>　經北大嶼山醫院"],
+       timesTitle: "梅窩碼頭開出",
+       routeId: DATA.bus.a.routeId, stopId: DATA.bus.a.stopId,
        foot: "全程 $12.5（假日 $19.6）；此路線設有雙向分段收費。" },
   b: { label: "東涌 → 梅窩", title: "東涌站巴士總站 → 梅窩碼頭", sub: "大嶼山巴士 3M",
-       routeId: 6, stopId: 278, hasTimetable: false,
-       legend: [], foot: "全程 $12.5（假日 $19.6）；此路線設有雙向分段收費。" }
+       timesTitle: "東涌站巴士總站開出",
+       routeId: DATA.bus.b.routeId, stopId: DATA.bus.b.stopId,
+       foot: "全程 $12.5（假日 $19.6）；此路線設有雙向分段收費。" }
 };
 
 const FERRY = {
   a: { label: "梅窩 → 中環", title: "梅窩碼頭 → 中環（6 號碼頭）", sub: "新渡輪 Sun Ferry",
-       times: ["03:40","05:55","06:20","06:50","07:15","07:45","08:05","08:30","09:00","09:30","10:00","10:40",
-               "11:30","12:10","12:50","13:30","14:10","14:50","15:30","16:10","16:50","17:30","18:10","18:40",
-               "19:40","20:30","21:30","22:40","23:30"],
-       last: "23:30",
+       timesTitle: "完整船期",
        legend: ["全部航班為高速船（航程約 35–40 分鐘）", "尾班船 <b>23:30</b>"] },
   b: { label: "中環 → 梅窩", title: "中環 → 梅窩碼頭", sub: "新渡輪 Sun Ferry",
-       times: ["03:00","06:10","07:00","07:40","08:30","09:00","09:50","10:30","11:10","11:50","12:30","13:10",
-               "13:50","14:30","15:10","15:50","16:30","17:20","17:40","18:00","18:30","19:00","19:30","20:00",
-               "20:40","21:20","22:00","22:45","23:30","00:30"],
-       last: "00:30",
+       timesTitle: "完整船期",
        legend: ["06:10 由中環 <b>5 號碼頭</b>開出", "尾班船 <b>00:30</b>（翌日）"] }
+};
+
+const BUS_MARK_LEGEND = {
+  S: "<b>S</b>　只限星期一至五（學校假期除外），不經梅窩舊墟",
+  "#": "<b>#</b>　經北大嶼山醫院"
 };
 
 /* ───────── 狀態 ───────── */
 let mode = "bus";
 let dir = "a";
-let live = { key: null, list: [], ok: false };
+let live = { key: null, list: [], ok: false, fetched: false, genTime: null, genMs: NaN };
 
 /* ───────── 香港時間 ───────── */
 function hkParts(now = new Date()) {
-  const f = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Hong_Kong", hour12: false,
+  const f = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Hong_Kong", hourCycle: "h23",
+    year: "numeric", month: "2-digit", day: "2-digit",
     weekday: "short", hour: "2-digit", minute: "2-digit", second: "2-digit" }).formatToParts(now);
   const g = k => f.find(x => x.type === k)?.value || "0";
-  return { weekday: g("weekday"), h: +g("hour"), m: +g("minute"), s: +g("second") };
+  const year = g("year"), month = g("month"), day = g("day");
+  return {
+    year, month, day, ymd: `${year}-${month}-${day}`,
+    weekday: g("weekday"), h: (+g("hour")) % 24, m: +g("minute"), s: +g("second")
+  };
 }
 const pad = n => String(n).padStart(2, "0");
 const toMin = hm => (+hm.slice(0,2)) * 60 + (+hm.slice(3,5));
-const nowMin = () => { const p = hkParts(); return p.h * 60 + p.m + p.s / 60; };
-const isSunday = () => hkParts().weekday === "Sun";
+const nowMin = (now = new Date()) => { const p = hkParts(now); return p.h * 60 + p.m + p.s / 60; };
+
+function dayType(now = new Date()) {
+  const p = hkParts(now);
+  const hols = (DATA.holidays || {})[p.year];
+  if (Array.isArray(hols) && hols.includes(p.ymd)) return "sun";
+  if (p.weekday === "Sun") return "sun";
+  if (p.weekday === "Sat") return "sat";
+  return "weekday";
+}
+
+function getDayEntries(m, dKey, dt) {
+  if (m === "bus") {
+    const src = DATA.bus[dKey];
+    return dt === "sun" ? src.sun : src.monSat;
+  }
+  const src = DATA.ferry[dKey];
+  return (src[dt] || src.weekday).map(hm => [hm, ""]);
+}
 
 /* ───────── 巴士實時 ───────── */
 async function fetchEta() {
   if (mode !== "bus") return;
-  const d = BUS[dir];
-  const key = `bus-${dir}`;
-  const url = `https://rt.data.gov.hk/v2/transport/nlb/stop.php?action=estimatedArrivals&routeId=${d.routeId}&stopId=${d.stopId}&language=en`;
+  const reqDir = dir;
+  const d = BUS[reqDir];
+  const key = `bus-${reqDir}`;
+  const url = `https://rt.data.gov.hk/v2/transport/nlb/stop.php?action=estimatedArrivals&routeId=${d.routeId}&stopId=${d.stopId}&language=en&_=${Date.now()}`;
   try {
     const r = await fetch(url, { cache: "no-store" });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
     const j = await r.json();
-    const arr = (j.estimatedArrivals || []).filter(x => !x.departed).map(x => ({
+    if (mode !== "bus" || dir !== reqDir) return;
+    const raw = Array.isArray(j.estimatedArrivals) ? j.estimatedArrivals : [];
+    const genTime = j.generateTime || (raw[0] && raw[0].generateTime) || null;
+    const genMs = genTime ? new Date(genTime.replace(" ", "T") + "+08:00").getTime() : NaN;
+    const arr = raw.filter(x => Number(x.departed) !== 1).map(x => ({
       hm: x.estimatedArrivalTime.slice(11, 16),
       at: new Date(x.estimatedArrivalTime.replace(" ", "T") + "+08:00"),
-      noGps: !!x.noGPS
+      noGps: Number(x.noGPS) === 1
     }));
-    live = { key, list: arr, ok: true };
+    live = { key, list: arr, ok: true, fetched: true, genTime, genMs };
     const u = document.getElementById("upd");
     if (u) u.textContent = "｜上次更新 " + new Date().toLocaleTimeString("en-GB", { timeZone: "Asia/Hong_Kong", hour12: false });
   } catch (e) {
-    live = { key, list: [], ok: false };
+    if (mode !== "bus" || dir !== reqDir) return;
+    live = { key, list: [], ok: false, fetched: true, genTime: null, genMs: NaN };
   }
   render();
 }
 
 /* ───────── 取下一班 ───────── */
-function scheduleCards(times, limit = 3) {
-  const t = nowMin();
-  return times
-    .map(hm => ({ hm, mins: toMin(hm) }))
-    .filter(x => x.mins >= t)
+function scheduleCards(m, dKey, limit = 3, now = new Date()) {
+  const nowAbs = nowMin(now);
+  const dtToday = dayType(now);
+  const dtTomorrow = dayType(new Date(now.getTime() + 86400000));
+  const all = [];
+  [[0, dtToday], [1, dtTomorrow]].forEach(([dayOffset, dt]) => {
+    getDayEntries(m, dKey, dt).forEach(([hm, mark]) => {
+      all.push({ hm, absMin: toMin(hm) + dayOffset * 1440, mark: mark || "" });
+    });
+  });
+  all.sort((x, y) => x.absMin - y.absMin);
+  return all
+    .filter(x => x.absMin >= nowAbs)
     .slice(0, limit)
-    .map(x => ({ hm: x.hm, diff: x.mins - t }));
-}
-
-function nextFerry(from) {
-  const list = FERRY[from].times.map(hm => ({ hm, mins: toMin(hm) }));
-  const t = nowMin();
-  const found = list.find(x => x.mins >= t);
-  return found ? { hm: found.hm, diff: found.mins - t } : null;
+    .map(x => ({ hm: x.hm, diff: x.absMin - nowAbs, mark: x.mark }));
 }
 
 /* ───────── 畫 ───────── */
@@ -204,11 +228,17 @@ function renderSubtabs() {
   el.innerHTML = Object.entries(cfg).map(([k, v]) =>
     `<button type="button" data-dir="${k}" class="${k === dir ? "on" : ""}">${v.label}</button>`).join("");
   el.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
-    dir = b.dataset.dir; live = { key: null, list: [], ok: false }; render(); fetchEta();
+    dir = b.dataset.dir;
+    live = { key: null, list: [], ok: false, fetched: false, genTime: null, genMs: NaN };
+    render();
+    fetchEta();
   }));
 }
 
 function render() {
+  const now = new Date();
+  const todayParts = hkParts(now);
+  const dt = dayType(now);
   const cfg = mode === "bus" ? BUS : FERRY;
   const d = cfg[dir];
 
@@ -216,57 +246,99 @@ function render() {
   document.getElementById("sub").textContent = d.sub;
   renderSubtabs();
 
+  const holWarn = document.getElementById("holWarn");
+  const hasHols = Array.isArray((DATA.holidays || {})[todayParts.year]);
+  holWarn.classList.toggle("hidden", hasHols);
+  if (!hasHols) holWarn.textContent = `${todayParts.year} 年公眾假期未收錄，假期日可能顯示錯班次`;
+
   document.getElementById("section-fare").classList.toggle("hidden", mode !== "ferry");
 
   /* 時間表 */
-  const hasTt = mode === "ferry" || d.hasTimetable;
-  document.getElementById("section-times").classList.toggle("hidden", !hasTt);
-  if (hasTt) {
-    const sunday = isSunday();
-    const units = mode === "ferry"
-      ? d.times.map(t => [t])
-      : (sunday ? d.sun : d.monSat);
-    const t = nowMin();
-    document.getElementById("timesTitle").textContent =
-      mode === "ferry" ? "完整船期" : "梅窩碼頭開出";
-    document.getElementById("daylabel").textContent =
-      mode === "ferry" ? "每日適用（高速船）" : (sunday ? "星期日及公眾假期" : "星期一至六");
-    document.getElementById("tt").innerHTML = units.map(([hm, mark]) => {
-      const sup = mark ? `<sup>${mark}</sup>` : "";
-      return `<span class="${toMin(hm) < t ? "past" : ""}">${hm}${sup}</span>`;
-    }).join("");
-    const lg = mode === "ferry" ? d.legend : (d.legend || []);
-    document.getElementById("legend").innerHTML = lg.map(x => `<div>${x}</div>`).join("");
+  document.getElementById("section-times").classList.remove("hidden");
+  const rawUnits = getDayEntries(mode, dir, dt);
+  const units = [
+    ...rawUnits.filter(([hm]) => toMin(hm) >= 240),
+    ...rawUnits.filter(([hm]) => toMin(hm) < 240)
+  ];
+  const t = nowMin(now);
+  document.getElementById("timesTitle").textContent = d.timesTitle;
+  const dayLabels = mode === "ferry"
+    ? { weekday: "平日（高速船）", sat: "星期六（高速船）", sun: "星期日及公眾假期（高速船）" }
+    : { weekday: "星期一至六", sat: "星期六", sun: "星期日及公眾假期" };
+  document.getElementById("daylabel").textContent = dayLabels[dt];
+  document.getElementById("tt").innerHTML = units.map(([hm, mark]) => {
+    const mins = toMin(hm);
+    const isNextDay = mins < 240;
+    const effMin = isNextDay ? mins + 1440 : mins;
+    const marks = [mark, isNextDay ? "翌日" : ""].filter(Boolean).join(" ");
+    const sup = marks ? `<sup>${marks}</sup>` : "";
+    return `<span class="${effMin < t ? "past" : ""}">${hm}${sup}</span>`;
+  }).join("");
+  let lg = [];
+  if (mode === "ferry") {
+    lg = d.legend || [];
+  } else {
+    const seen = new Set(units.map(([, mark]) => mark).filter(Boolean));
+    if (seen.has("S")) lg.push(BUS_MARK_LEGEND.S);
+    if (seen.has("#")) lg.push(BUS_MARK_LEGEND["#"]);
   }
+  document.getElementById("legend").innerHTML = lg.map(x => `<div>${x}</div>`).join("");
 
   /* 倒數卡 */
   const box = document.getElementById("next");
+  const liveStatus = document.getElementById("liveStatus");
   let cards = [];
   if (mode === "bus") {
-    const usingLive = live.ok && live.key === `bus-${dir}` && live.list.length;
+    const nowMs = now.getTime();
+    const liveUpcoming = (live.ok && live.key === `bus-${dir}`)
+      ? live.list
+          .filter(x => x.at.getTime() > nowMs - 60_000)
+          .slice(0, 3)
+          .map(x => ({ hm: x.hm, diff: Math.max(0, (x.at.getTime() - nowMs) / 60000), live: true, gps: !x.noGps }))
+      : [];
+    const usingLive = liveUpcoming.length > 0;
     if (usingLive) {
-      const nowMs = Date.now();
-      cards = live.list.map(x => ({ hm: x.hm, at: x.at, gps: !x.noGps }))
-        .filter(x => x.at.getTime() > nowMs - 60_000).slice(0, 3)
-        .map(x => ({ hm: x.hm, diff: Math.max(0, (x.at.getTime() - Date.now()) / 60000), live: true, gps: x.gps }));
-    } else if (d.hasTimetable) {
-      cards = scheduleCards((isSunday() ? d.sun : d.monSat).map(([hm, mark]) => hm))
-        .map(x => ({ ...x, live: false }));
+      cards = liveUpcoming;
+      if (live.genTime && !isNaN(live.genMs)) {
+        const ageSec = Math.max(0, Math.floor((nowMs - live.genMs) / 1000));
+        const delayHtml = ageSec > 180 ? `｜<span style="color:var(--amber)">資料可能延誤</span>` : "";
+        liveStatus.innerHTML = `資料時間 ${live.genTime.slice(11, 19)}（${ageSec} 秒前）${delayHtml}`;
+        liveStatus.classList.remove("hidden");
+      } else {
+        liveStatus.classList.add("hidden");
+      }
+    } else {
+      cards = scheduleCards("bus", dir, 3, now).map(x => ({ ...x, live: false }));
+      if (live.fetched && live.key === `bus-${dir}`) {
+        liveStatus.textContent = live.ok
+          ? "未來 60 分鐘無實時到站資料，以下為時間表"
+          : "實時資料暫時不可用，以下為時間表";
+        liveStatus.classList.remove("hidden");
+      } else {
+        liveStatus.classList.add("hidden");
+      }
     }
   } else {
-    cards = scheduleCards(d.times).map(x => ({ ...x, live: false }));
+    cards = scheduleCards("ferry", dir, 3, now).map(x => ({ ...x, live: false }));
+    liveStatus.classList.add("hidden");
   }
 
   if (!cards.length) {
     box.innerHTML = `<div class="dep"><div><div class="t">—</div><div class="meta">今日班次已完</div></div><div class="m">尾班</div></div>`;
   } else {
     box.innerHTML = cards.map((x, i) => {
-      const hh = Math.floor(x.diff / 60), mm = Math.floor(x.diff % 60), ss = Math.floor((x.diff * 60) % 60);
-      const label = x.diff < 60 ? `${mm} 分 ${pad(ss)} 秒` : `${hh} 小時 ${mm} 分`;
+      const totalSec = Math.max(0, Math.floor(x.diff * 60));
+      const hh = Math.floor(totalSec / 3600), mm = Math.floor((totalSec % 3600) / 60), ss = totalSec % 60;
+      const label = totalSec < 3600 ? `${mm} 分 ${pad(ss)} 秒` : `${hh} 小時 ${mm} 分`;
       const soon = x.diff < 10 ? " soon" : "";
-      const src = x.live
-        ? `<span class="src live">實時${x.gps === false ? "·無 GPS" : ""}</span>`
-        : `<span class="src sched">時間表</span>`;
+      let src;
+      if (x.live) {
+        src = x.gps
+          ? `<span class="src live">實時</span>`
+          : `<span class="src sched">時間表推算（無 GPS）</span>`;
+      } else {
+        src = `<span class="src sched">時間表</span>`;
+      }
       return `<div class="dep">
         <div><div class="t">${x.hm}</div><div class="meta">${i === 0 ? "下一班" : ""}${src}</div></div>
         <div class="m${soon}">${label}</div>
@@ -276,14 +348,13 @@ function render() {
 
   /* 接駁提示（只顯示真正有用嘅轉乘） */
   const hop = document.getElementById("hop");
-  const nextBusFromMuiWo = () => scheduleCards((isSunday() ? BUS.a.sun : BUS.a.monSat).map(([hm]) => hm), 1)[0] || null;
   if (mode === "bus" && dir === "b") {
-    const f = nextFerry("a");
+    const f = scheduleCards("ferry", "a", 1, now)[0] || null;
     if (f) { hop.classList.remove("hidden");
       hop.innerHTML = `🚶 到梅窩後可轉渡輪去中環：下班船 <b>${f.hm}</b>，${Math.floor(f.diff)} 分鐘後。`; }
     else hop.classList.add("hidden");
   } else if (mode === "ferry" && dir === "b") {
-    const b = nextBusFromMuiWo();
+    const b = scheduleCards("bus", "a", 1, now)[0] || null;
     if (b) { hop.classList.remove("hidden");
       hop.innerHTML = `🚌 到梅窩後可轉 3M 去東涌：下班車 <b>${b.hm}</b>，${Math.floor(b.diff)} 分鐘後（時間表）。`; }
     else hop.classList.add("hidden");
@@ -292,6 +363,11 @@ function render() {
   }
 
   document.getElementById("footnote").textContent = d.foot || "";
+}
+
+const dataMeta = document.getElementById("dataMeta");
+if (dataMeta && DATA && DATA.meta) {
+  dataMeta.textContent = `資料核對：${DATA.meta.verifiedAt}｜巴士：NLB 官網時間表｜渡輪：新渡輪官方班次表｜假期：GovHK`;
 }
 
 /* ───────── 分頁 ───────── */
